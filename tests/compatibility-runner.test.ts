@@ -8,20 +8,22 @@ import { compatibilityMatrix, probeVersion, stageProbe } from "../scripts/compat
 
 test("release discovery selects baseline, latest patch of each supported minor, and latest V2 candidate", () => {
   const matrix = compatibilityMatrix(["2.3.1", "2.2.0", "2.1.9", "2.1.0", "2.1.10", "2.2.5", "2.3.0", "2.3.1",
-    "2.4.0", "2.4.0-beta.1", "3.0.0", "1.19.4", "0.0.0-dev-1"])
+    "2.4.0", "2.4.0-beta.1", "2.5.0", "2.5.2", "2.6.0", "2.6.1-beta.1", "3.0.0", "1.19.4", "0.0.0-dev-1"])
   assert.deepEqual(matrix.include, [
     { version: "2.1.0", candidate: false }, { version: "2.1.10", candidate: false },
     { version: "2.2.5", candidate: false }, { version: "2.3.1", candidate: false }, { version: "2.4.0", candidate: false },
+    { version: "2.5.2", candidate: false }, { version: "2.6.0", candidate: true },
   ])
   assert.deepEqual(compatibilityMatrix(["2.1.0", "2.2.0"]).include.map((entry) => entry.version), ["2.1.0", "2.2.0"])
 })
 
 test("release discovery fails closed on bad registry data and invalid explicit versions", () => {
   for (const value of [null, {}, [1], ["1.19.4"], ["2.2.0"]]) assert.throws(() => compatibilityMatrix(value))
-  const published = ["2.1.0", "2.2.0", "2.3.0", "2.4.0", "2.5.0"]
+  const published = ["2.1.0", "2.2.0", "2.3.0", "2.4.0", "2.5.0", "2.6.0"]
   assert.deepEqual(compatibilityMatrix(published, "2.3.0").include, [{ version: "2.3.0", candidate: false }])
   assert.deepEqual(compatibilityMatrix(published, "2.4.0").include, [{ version: "2.4.0", candidate: false }])
-  assert.deepEqual(compatibilityMatrix(published, "2.5.0").include, [{ version: "2.5.0", candidate: true }])
+  assert.deepEqual(compatibilityMatrix(published, "2.5.0").include, [{ version: "2.5.0", candidate: false }])
+  assert.deepEqual(compatibilityMatrix(published, "2.6.0").include, [{ version: "2.6.0", candidate: true }])
   for (const version of ["2.0.0", "2.3.1", "latest", "2.4.0-beta.1", "2.3.0\n", "2.03.0", "3.0.0", "2.3.0;echo injected"]) {
     assert.throws(() => compatibilityMatrix(published, version))
   }
